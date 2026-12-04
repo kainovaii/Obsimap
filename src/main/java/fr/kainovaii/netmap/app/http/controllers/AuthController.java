@@ -31,7 +31,9 @@ public class AuthController extends BaseController
      * Shows the login form.
      */
     @GET("/login")
-    public String loginForm(Request req, Response res) {
+    public String loginForm(Request req, Response res)
+    {
+        if (userRepository.findAll().isEmpty()) { res.redirect("/register"); }
         return render("auth/login.html", null);
     }
 
@@ -43,7 +45,9 @@ public class AuthController extends BaseController
      */
     @POST("/login")
     @CsrfProtect
-    public String login(Request req, Response res) {
+    public String login(Request req, Response res)
+    {
+        if (userRepository.findAll().isEmpty()) { res.redirect("/register"); }
         try {
             if (Auth.login(req.queryParams("username"), req.queryParams("password"))) {
                 res.redirect(Auth.getRedirectAfterLogin("/"));
@@ -59,7 +63,9 @@ public class AuthController extends BaseController
      * Shows the registration form.
      */
     @GET("/register")
-    public String registerForm(Request req, Response res) {
+    public String registerForm(Request req, Response res)
+    {
+        if (!userRepository.findAll().isEmpty()) { res.redirect("/login"); }
         return render("auth/register.html", null);
     }
 
@@ -70,7 +76,9 @@ public class AuthController extends BaseController
      */
     @POST("/register")
     @CsrfProtect
-    public String register(Request req, Response res) {
+    public String register(Request req, Response res)
+    {
+        if (!userRepository.findAll().isEmpty()) { res.redirect("/login"); }
 
         String username = req.queryParams("username");
         String password = req.queryParams("password");
@@ -107,7 +115,8 @@ public class AuthController extends BaseController
      */
     @GET("/logout")
     @RequireLogin
-    public String logout(Request req, Response res) {
+    public String logout(Request req, Response res)
+    {
         Auth.logout();
         res.redirect("/login");
         halt();
