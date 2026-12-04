@@ -1,0 +1,17 @@
+{% extends "view/layout/app.html" %}
+{% block title %}Network — Netmap{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-2xl font-bold text-white tracking-tight">Network</h1>
+    <p class="text-xs text-zinc-600 mt-1">Topology of your network. Click a device to see it, edit it or link it.</p>
+</div>
+
+<div live:lazy="TopologyView" class="mb-6">
+    <div class="animate-pulse h-96 bg-zinc-900"></div>
+</div>
+
+<div live:lazy="ScanPanel">
+    <div class="animate-pulse h-32 bg-zinc-900"></div>
+</div>
+{% endblock %}

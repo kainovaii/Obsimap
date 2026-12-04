@@ -1,0 +1,150 @@
+<div live:id="{{ _id }}" live:poll.5s="refresh">
+    <div class="flex items-center justify-between mb-3 text-xs">
+        <span class="text-zinc-600">{{ deviceCount }} device(s) · status refreshed every few seconds</span>
+        <button type="button" live:click="startAdd" class="bg-red-500 hover:bg-red-600 text-black font-bold px-3.5 py-1.5 transition-colors">+ ADD DEVICE</button>
+    </div>
+
+    <div class="flex flex-col lg:flex-row gap-4">
+        <!-- map -->
+        <div class="flex-1 min-w-0 bg-zinc-950 border border-zinc-900 overflow-auto">
+            {% if topo.empty %}
+            <div class="px-6 py-16 text-center text-xs text-zinc-600">No device yet. Add one, or scan your network below and add what it finds.</div>
+            {% else %}
+            <svg viewBox="0 0 {{ topo.width }} {{ topo.height }}" style="width:100%; max-width:{{ topo.width }}px; height:auto" class="mx-auto block" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+                {% for e in topo.edges %}
+                <path d="{{ e.d }}" fill="none" stroke="{{ e.color }}" stroke-width="{% if e.hot %}2.5{% else %}1.5{% endif %}" stroke-dasharray="{{ e.dash }}" opacity="{% if e.hot %}1{% else %}0.8{% endif %}" />
+                {% if e.hasLabel %}
+                <text x="{{ e.mx }}" y="{{ e.my }}" text-anchor="middle" font-size="10" fill="#a1a1aa" stroke="#09090b" stroke-width="4" paint-order="stroke">{{ e.label }}</text>
+                {% endif %}
+                {% endfor %}
+
+                {% for n in topo.nodes %}
+                <g live:click="select('{{ n.id }}')" style="cursor:pointer">
+                    <rect x="{{ n.x }}" y="{{ n.y }}" width="{{ n.w }}" height="{{ n.h }}" fill="#09090b" stroke="{% if n.selected %}#ef4444{% else %}#27272a{% endif %}" stroke-width="{% if n.selected %}2{% else %}1{% endif %}" />
+                    <rect x="{{ n.bx }}" y="{{ n.by }}" width="34" height="18" fill="#18181b" />
+                    <text x="{{ n.bx }}" y="{{ n.by }}" dx="17" dy="13" text-anchor="middle" font-size="10" font-weight="700" fill="#a1a1aa">{{ n.badge }}</text>
+                    <text x="{{ n.tx }}" y="{{ n.y }}" dy="22" font-size="12" font-weight="700" fill="#ffffff">{{ n.name }}</text>
+                    <text x="{{ n.tx }}" y="{{ n.y }}" dy="40" font-size="10" fill="#71717a">{{ n.ip }}</text>
+                    {% if n.status == "up" %}
+                    <circle cx="{{ n.dotx }}" cy="{{ n.doty }}" r="4" fill="#34d399" />
+                    {% endif %}
+                    {% if n.status == "down" %}
+                    <circle cx="{{ n.dotx }}" cy="{{ n.doty }}" r="4" fill="#ef4444" />
+                    {% endif %}
+                    {% if n.status == "unknown" %}
+                    <circle cx="{{ n.dotx }}" cy="{{ n.doty }}" r="4" fill="#52525b" />
+                    {% endif %}
+                </g>
+                {% endfor %}
+            </svg>
+            {% endif %}
+        </div>
+
+        <!-- side panel -->
+        <aside class="w-full lg:w-96 shrink-0 bg-zinc-950 border border-zinc-900 p-5 text-xs">
+            {% if error %}
+            <div class="bg-red-950/30 border border-red-500/30 px-4 py-3 mb-4 text-red-400">{{ error }}</div>
+            {% endif %}
+
+            {% if formMode %}
+            <div class="text-zinc-500 uppercase tracking-widest mb-4">{% if editing %}Edit device{% else %}New device{% endif %}</div>
+            <form live:submit="save" class="space-y-3">
+                <input type="text" live:model="fName" live:debounce="5000" value="{{ fName }}" placeholder="Name (e.g. web01)" autocomplete="off" class="input w-full px-3 py-2 bg-black text-white border border-zinc-800 focus:border-red-500 outline-none font-mono" />
+                <input type="text" live:model="fIp" live:debounce="5000" value="{{ fIp }}" placeholder="IP or host (optional)" autocomplete="off" class="input w-full px-3 py-2 bg-black text-white border border-zinc-800 focus:border-red-500 outline-none font-mono" />
+                <input type="text" live:model="fMac" live:debounce="5000" value="{{ fMac }}" placeholder="MAC aa:bb:cc:dd:ee:ff (optional)" autocomplete="off" class="input w-full px-3 py-2 bg-black text-white border border-zinc-800 focus:border-red-500 outline-none font-mono" />
+                <input type="text" live:model="fNote" live:debounce="5000" value="{{ fNote }}" placeholder="Note (optional)" autocomplete="off" class="input w-full px-3 py-2 bg-black text-white border border-zinc-800 focus:border-red-500 outline-none font-mono" />
+
+                <div class="text-zinc-600 pt-1">Kind</div>
+                <div class="flex flex-wrap gap-1.5">
+                    {% for k in kinds %}
+                    <button type="button" live:click="setKind('{{ k.key }}')" class="px-2.5 py-1 font-bold transition-colors {% if k.active %}bg-red-500 text-black{% else %}border border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-white{% endif %}">{{ k.label }}</button>
+                    {% endfor %}
+                </div>
+
+                <button type="button" live:click="toggleMonitored" class="flex items-center gap-2 text-zinc-400 hover:text-white pt-1">
+                    <span class="w-4 h-4 border flex items-center justify-center {% if monitoredOn %}border-red-500 text-red-400{% else %}border-zinc-700 text-transparent{% endif %}">✓</span>
+                    Check reachability (ping)
+                </button>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="submit" class="bg-red-500 hover:bg-red-600 text-black font-bold px-4 py-2 transition-colors">SAVE</button>
+                    <button type="button" live:click="cancel" class="border border-zinc-800 hover:border-zinc-600 text-zinc-300 font-bold px-4 py-2 transition-colors">CANCEL</button>
+                </div>
+            </form>
+            {% else %}
+                {% if hasSelected %}
+                <div class="flex items-center gap-3 mb-4">
+                    <span class="bg-zinc-900 text-zinc-400 font-bold px-2 py-1">{{ info.badge }}</span>
+                    <div class="min-w-0">
+                        <div class="text-sm font-bold text-white truncate">{{ info.name }}</div>
+                        <div class="text-zinc-600">{{ info.kind }}</div>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5 mb-4 font-mono">
+                    <div class="flex justify-between gap-3"><span class="text-zinc-600">Status</span>
+                        <span>
+                            {% if info.status == "up" %}<span class="text-emerald-400">● UP {{ info.latency }}</span>{% endif %}
+                            {% if info.status == "down" %}<span class="text-red-400">● DOWN</span>{% endif %}
+                            {% if info.status == "unknown" %}<span class="text-zinc-500">● checking…</span>{% endif %}
+                            {% if info.status == "none" %}<span class="text-zinc-600">not monitored</span>{% endif %}
+                        </span>
+                    </div>
+                    {% if info.detail %}
+                    <div class="flex justify-between gap-3"><span class="text-zinc-600">Check</span><span class="text-zinc-500 text-right">{{ info.detail }}</span></div>
+                    {% endif %}
+                    <div class="flex justify-between gap-3"><span class="text-zinc-600">IP</span><span class="text-zinc-300">{{ info.ip }}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-zinc-600">MAC</span><span class="text-zinc-300">{{ info.mac }}</span></div>
+                    <div class="flex justify-between gap-3"><span class="text-zinc-600">Note</span><span class="text-zinc-300 text-right">{{ info.note }}</span></div>
+                </div>
+
+                <div class="flex gap-2 mb-5">
+                    <button type="button" live:click="startEdit" class="border border-zinc-800 hover:border-zinc-600 text-zinc-300 font-bold px-3 py-1.5 transition-colors">EDIT</button>
+                    <button type="button" live:click="remove" live:confirm="Delete this device and its links?" class="border border-red-500/40 hover:bg-red-500 hover:text-black text-red-400 font-bold px-3 py-1.5 transition-colors">DELETE</button>
+                    <button type="button" live:click="clear" class="ml-auto text-zinc-500 hover:text-white px-2 py-1.5">CLOSE ✕</button>
+                </div>
+
+                <div class="text-zinc-500 uppercase tracking-widest mb-2">Links</div>
+                <div class="space-y-1.5 mb-4">
+                    {% for l in deviceLinks %}
+                    <div class="flex items-center justify-between gap-3 border border-zinc-900 px-3 py-1.5">
+                        <span class="truncate text-zinc-300">{{ l.other }} <span class="text-zinc-600">· {{ l.medium }}</span></span>
+                        <button type="button" live:click="removeLink('{{ l.id }}')" class="text-zinc-600 hover:text-red-400" aria-label="Remove link">✕</button>
+                    </div>
+                    {% else %}
+                    <div class="text-zinc-600">No link yet.</div>
+                    {% endfor %}
+                </div>
+
+                <div class="text-zinc-600 mb-1.5">Link to…</div>
+                <div class="flex flex-wrap gap-1.5 mb-3">
+                    {% for t in targets %}
+                    <button type="button" live:click="pickLink('{{ t.id }}')" class="px-2.5 py-1 font-bold transition-colors {% if t.picked %}bg-red-500 text-black{% else %}border border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-white{% endif %}">{{ t.name }}</button>
+                    {% else %}
+                    <span class="text-zinc-600">Every other device is already linked.</span>
+                    {% endfor %}
+                </div>
+                {% if hasLinkTo %}
+                <div class="flex flex-wrap gap-1.5">
+                    {% for m in mediums %}
+                    <button type="button" live:click="addLink('{{ m.key }}')" class="bg-white hover:bg-zinc-200 text-black font-bold px-3 py-1.5 transition-colors">{{ m.key | upper }}</button>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% else %}
+                <div class="text-zinc-500 uppercase tracking-widest mb-3">Legend</div>
+                <div class="space-y-2 text-zinc-400 mb-5">
+                    <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> reachable</div>
+                    <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> unreachable</div>
+                    <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-zinc-600"></span> not checked yet</div>
+                    <div class="flex items-center gap-2"><svg width="28" height="6"><line x1="0" y1="3" x2="28" y2="3" stroke="#71717a" stroke-width="2"/></svg> ethernet</div>
+                    <div class="flex items-center gap-2"><svg width="28" height="6"><line x1="0" y1="3" x2="28" y2="3" stroke="#38bdf8" stroke-width="2" stroke-dasharray="7 5"/></svg> wifi</div>
+                    <div class="flex items-center gap-2"><svg width="28" height="6"><line x1="0" y1="3" x2="28" y2="3" stroke="#a78bfa" stroke-width="2" stroke-dasharray="2 5"/></svg> vpn</div>
+                    <div class="flex items-center gap-2"><svg width="28" height="6"><line x1="0" y1="3" x2="28" y2="3" stroke="#52525b" stroke-width="2" stroke-dasharray="1 4"/></svg> virtual</div>
+                </div>
+                <p class="text-zinc-600">Click a device on the map to see it, edit it or link it to another one.</p>
+                {% endif %}
+            {% endif %}
+        </aside>
+    </div>
+</div>
