@@ -15,6 +15,7 @@ public class CreateDevicesTable extends Migration
             table.string("mac");
             table.string("note");
             table.integer("monitored").notNull().defaultValue(1);
+            table.integer("public").notNull().defaultValue(0);
             table.timestamps();
         });
     }

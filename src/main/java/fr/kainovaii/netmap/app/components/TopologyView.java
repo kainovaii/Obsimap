@@ -42,6 +42,7 @@ public class TopologyView extends LiveComponent
     @State private String fMac = "";
     @State private String fNote = "";
     @State private String fMonitored = "1";
+    @State private String fPublic = "0";
     @State private String linkTo = "";
     @State private String error = "";
     @State private int tick = 0;
@@ -117,6 +118,7 @@ public class TopologyView extends LiveComponent
         fMac = "";
         fNote = "";
         fMonitored = "1";
+        fPublic = "0";
         error = "";
     }
 
@@ -132,6 +134,7 @@ public class TopologyView extends LiveComponent
         fMac = d.getMac();
         fNote = d.getNote();
         fMonitored = d.isMonitored() ? "1" : "0";
+        fPublic = d.isPublic() ? "1" : "0";
         error = "";
     }
 
@@ -155,6 +158,12 @@ public class TopologyView extends LiveComponent
     }
 
     @Action
+    public void togglePublic()
+    {
+        fPublic = "1".equals(fPublic) ? "0" : "1";
+    }
+
+    @Action
     public void save()
     {
         if (!allowed()) { error = "Not allowed"; return; }
@@ -170,16 +179,17 @@ public class TopologyView extends LiveComponent
         if (!mac.isEmpty() && !MAC.matcher(mac).matches()) { error = "Invalid MAC (aa:bb:cc:dd:ee:ff)"; return; }
         if (note.length() > 200) { error = "Note is too long (200 characters max)"; return; }
         boolean monitored = "1".equals(fMonitored);
+        boolean pub = "1".equals(fPublic);
 
         if ("edit".equals(mode))
         {
             Device d = device(selected);
             if (d == null) { error = "Device not found"; return; }
-            DB.withConnection(() -> { devices.update(d, name, fKind, ip, mac, note, monitored); return null; });
+            DB.withConnection(() -> { devices.update(d, name, fKind, ip, mac, note, monitored, pub); return null; });
         }
         else
         {
-            Device d = DB.withConnection(() -> devices.create(name, fKind, ip, mac, note, monitored));
+            Device d = DB.withConnection(() -> devices.create(name, fKind, ip, mac, note, monitored, pub));
             selected = String.valueOf(d.id());
         }
         mode = "view";
@@ -259,6 +269,7 @@ public class TopologyView extends LiveComponent
     public boolean isEditing() { return "edit".equals(mode); }
     public boolean isHasSelected() { return allowed() && device(selected) != null; }
     public boolean isMonitoredOn() { return "1".equals(fMonitored); }
+    public boolean isPublicOn() { return "1".equals(fPublic); }
     public boolean isHasLinkTo() { return !linkTo.isEmpty(); }
 
     public String getError() { return error; }

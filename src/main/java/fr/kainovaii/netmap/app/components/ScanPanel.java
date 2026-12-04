@@ -47,7 +47,6 @@ public class ScanPanel extends LiveComponent
     @Action
     public void add(String ip)
     {
-        tick++;
         if (!allowed()) return;
         for (NetworkScanner.Found f : NetworkScanner.snapshot().found())
         {
@@ -55,7 +54,7 @@ public class ScanPanel extends LiveComponent
             Device known = DB.withConnection(() -> devices.findByIp(ip));
             if (known != null) return;
             String name = f.host().isEmpty() ? f.ip() : f.host().split("\\.")[0];
-            DB.withConnection(() -> devices.create(name, "other", f.ip(), f.mac(), "", true));
+            DB.withConnection(() -> devices.create(name, "other", f.ip(), f.mac(), "", true, false));
             return;
         }
     }
@@ -63,7 +62,6 @@ public class ScanPanel extends LiveComponent
     @Action
     public void addAll()
     {
-        tick++;
         if (!allowed()) return;
         for (NetworkScanner.Found f : NetworkScanner.snapshot().found()) add(f.ip());
     }

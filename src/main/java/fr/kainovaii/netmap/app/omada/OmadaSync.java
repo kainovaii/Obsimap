@@ -46,14 +46,14 @@ public final class OmadaSync
         Topology.Subnet lan = t.subnets().get(0);
         Device router = find(all, lan.mac(), lan.gateway());
         if (router == null) {
-            router = DEVICES.create(NetmapEnv.get("NETMAP_OMADA_NAME").isEmpty() ? "ER605" : NetmapEnv.get("NETMAP_OMADA_NAME"), "router", lan.gateway(), mac(lan.mac()), NOTE, monitor);
+            router = DEVICES.create(NetmapEnv.get("NETMAP_OMADA_NAME").isEmpty() ? "ER605" : NetmapEnv.get("NETMAP_OMADA_NAME"), "router", lan.gateway(), mac(lan.mac()), NOTE, monitor, false);
             all.add(router);
             log.info("Omada sync: router created");
         }
 
         Device internet = all.stream().filter(d -> "internet".equals(d.getKind())).findFirst().orElse(null);
         if (internet == null && !t.wans().isEmpty()) {
-            internet = DEVICES.create("Internet", "internet", "", "", NOTE, false);
+            internet = DEVICES.create("Internet", "internet", "", "", NOTE, false, false);
             all.add(internet);
         }
         if (internet != null && !t.wans().isEmpty()) {
@@ -66,11 +66,11 @@ public final class OmadaSync
             Device existing = find(all, d.mac(), d.ip());
             if (existing == null) {
                 String name = d.name().isBlank() ? "device-" + d.mac().substring(9).replace(":", "").toLowerCase() : d.name();
-                existing = DEVICES.create(name, "other", d.ip(), mac(d.mac()), NOTE + " dhcp", monitor);
+                existing = DEVICES.create(name, "other", d.ip(), mac(d.mac()), NOTE + " dhcp", monitor, false);
                 all.add(existing);
                 log.info("Omada sync: new device {} {}", name, d.ip());
             } else if (d.source() != Topology.Source.RESERVATION && (!d.ip().equals(existing.getIp()) || existing.getMac().isEmpty())) {
-                DEVICES.update(existing, existing.getName(), existing.getKind(), d.ip(), mac(d.mac()), existing.getNote(), existing.isMonitored());
+                DEVICES.update(existing, existing.getName(), existing.getKind(), d.ip(), mac(d.mac()), existing.getNote(), existing.isMonitored(), existing.isPublic());
             }
             if (!hasLinks(links, existing)) {
                 link(links, router, existing, "ethernet", "");
@@ -80,7 +80,7 @@ public final class OmadaSync
         for (Topology.Tunnel tunnel : t.tunnels()) {
             Device existing = find(all, "", tunnel.ip());
             if (existing == null) {
-                existing = DEVICES.create(tunnel.name() + " " + tunnel.ip(), "pc", tunnel.ip(), "", NOTE + " vpn", false);
+                existing = DEVICES.create(tunnel.name() + " " + tunnel.ip(), "pc", tunnel.ip(), "", NOTE + " vpn", false, false);
                 all.add(existing);
             }
             if (!hasLinks(links, existing)) {

@@ -5,6 +5,7 @@ import com.obsidian.core.database.orm.repository.BaseRepository;
 import com.obsidian.core.di.annotations.Repository;
 import fr.kainovaii.netmap.app.models.Device;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
@@ -33,21 +34,28 @@ public class DeviceRepository extends BaseRepository<Device>
         return all;
     }
 
-    public Device create(String name, String kind, String ip, String mac, String note, boolean monitored)
+    public List<Device> findAllPublic()
+    {
+        List<Device> out = new ArrayList<>();
+        for (Device d : findAll()) if (d.isPublic()) out.add(d);
+        return out;
+    }
+
+    public Device create(String name, String kind, String ip, String mac, String note, boolean monitored, boolean pub)
     {
         Device d = new Device();
-        fill(d, name, kind, ip, mac, note, monitored);
+        fill(d, name, kind, ip, mac, note, monitored, pub);
         d.saveIt();
         return d;
     }
 
-    public void update(Device d, String name, String kind, String ip, String mac, String note, boolean monitored)
+    public void update(Device d, String name, String kind, String ip, String mac, String note, boolean monitored, boolean pub)
     {
-        fill(d, name, kind, ip, mac, note, monitored);
+        fill(d, name, kind, ip, mac, note, monitored, pub);
         d.saveIt();
     }
 
-    private static void fill(Device d, String name, String kind, String ip, String mac, String note, boolean monitored)
+    private static void fill(Device d, String name, String kind, String ip, String mac, String note, boolean monitored, boolean pub)
     {
         d.set("name", name);
         d.set("kind", kind);
@@ -55,5 +63,6 @@ public class DeviceRepository extends BaseRepository<Device>
         d.set("mac", mac == null ? "" : mac);
         d.set("note", note == null ? "" : note);
         d.set("monitored", monitored ? 1 : 0);
+        d.set("public", pub ? 1 : 0);
     }
 }

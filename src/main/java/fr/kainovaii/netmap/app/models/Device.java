@@ -23,4 +23,7 @@ public class Device extends Model
     public String getNote() { String v = getString("note"); return v == null ? "" : v; }
 
     public boolean isMonitored() { Integer v = getInteger("monitored"); return v == null || v != 0; }
+
+    /** Shown on the public /status page. */
+    public boolean isPublic() { Integer v = getInteger("public"); return v != null && v != 0; }
 }
