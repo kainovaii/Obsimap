@@ -1,9 +1,8 @@
 <div live:id="{{ _id }}" live:poll.5s="refresh">
-    <div class="flex items-center justify-between mb-3 text-xs">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 text-xs">
+        <button type="button" live:click="startAdd" class="w-full sm:w-auto bg-red-500 hover:bg-red-600 text-black font-bold px-3.5 py-1.5 transition-colors text-center"> + ADD DEVICE </button>
         <span class="text-zinc-600">{{ deviceCount }} device(s) · status refreshed every few seconds</span>
-        <button type="button" live:click="startAdd" class="bg-red-500 hover:bg-red-600 text-black font-bold px-3.5 py-1.5 transition-colors">+ ADD DEVICE</button>
     </div>
-
     <div class="flex flex-col lg:flex-row gap-4">
         <!-- map -->
         <div class="flex-1 min-w-0 bg-zinc-950 border border-zinc-900 overflow-auto">
