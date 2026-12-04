@@ -40,9 +40,6 @@
         {% endif %}
     </header>
     <main>
-        {% if isLogged %}
-        <div live:lazy="FailureBanner"></div>
-        {% endif %}
         {% block content %}{% endblock %}
     </main>
 </div>

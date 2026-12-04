@@ -1,0 +1,39 @@
+<div live:id="{{ _id }}" live:poll="5s" live:poll.action="refresh" class="bg-zinc-950 border border-zinc-900 p-5 text-xs">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div class="text-zinc-500 uppercase tracking-widest">Events &amp; alerts</div>
+        <div class="flex items-center gap-3">
+            {% if alertsOn %}
+            <span class="text-emerald-400">● webhook on</span>
+            {% if alertState %}<span class="text-zinc-600">{{ alertState }}</span>{% endif %}
+            {% else %}
+            <span class="text-zinc-600">● no webhook (NETMAP_ALERT_WEBHOOK)</span>
+            {% endif %}
+            <button type="button" live:click="testAlert" class="border border-zinc-800 hover:border-zinc-600 text-zinc-300 font-bold px-3 py-1.5 transition-colors">TEST ALERT</button>
+        </div>
+    </div>
+
+    {% if notice %}
+    <div class="bg-zinc-900 border border-zinc-800 px-4 py-2.5 mb-4 text-zinc-300">{{ notice }}</div>
+    {% endif %}
+
+    <div class="border border-zinc-900 divide-y divide-zinc-900 font-mono">
+        {% for e in entries %}
+        <div class="flex items-center gap-4 px-3 py-2">
+            <span class="w-28 text-zinc-600">{{ e.when }}</span>
+            {% if e.up %}
+            <span class="w-14 text-emerald-400 font-bold">UP</span>
+            {% else %}
+            <span class="w-14 text-red-400 font-bold">DOWN</span>
+            {% endif %}
+            <span class="flex-1 truncate text-white">{{ e.device }}</span>
+            {% if e.recovery %}
+            <span class="text-zinc-500">down for {{ e.duration }}</span>
+            {% else %}
+            <span class="hidden sm:block truncate max-w-xs text-zinc-600">{{ e.detail }}</span>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="px-3 py-6 text-center text-zinc-600">No event yet. Status changes are recorded here once a device is monitored.</div>
+        {% endfor %}
+    </div>
+</div>

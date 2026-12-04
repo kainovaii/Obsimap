@@ -47,6 +47,7 @@ public class ScanPanel extends LiveComponent
     @Action
     public void add(String ip)
     {
+        tick++;
         if (!allowed()) return;
         for (NetworkScanner.Found f : NetworkScanner.snapshot().found())
         {
@@ -62,6 +63,7 @@ public class ScanPanel extends LiveComponent
     @Action
     public void addAll()
     {
+        tick++;
         if (!allowed()) return;
         for (NetworkScanner.Found f : NetworkScanner.snapshot().found()) add(f.ip());
     }

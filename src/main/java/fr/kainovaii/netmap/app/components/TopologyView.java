@@ -8,11 +8,14 @@ import com.obsidian.core.livecomponents.core.LiveComponent;
 import com.obsidian.core.security.auth.Auth;
 import fr.kainovaii.netmap.app.models.Device;
 import fr.kainovaii.netmap.app.models.Link;
+import fr.kainovaii.netmap.app.models.StatusEvent;
+import fr.kainovaii.netmap.app.network.Availability;
 import fr.kainovaii.netmap.app.network.DeviceKind;
 import fr.kainovaii.netmap.app.network.HostStatus;
 import fr.kainovaii.netmap.app.network.TopologyLayout;
 import fr.kainovaii.netmap.app.repository.DeviceRepository;
 import fr.kainovaii.netmap.app.repository.LinkRepository;
+import fr.kainovaii.netmap.app.repository.StatusEventRepository;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -45,6 +48,7 @@ public class TopologyView extends LiveComponent
 
     private final DeviceRepository devices = new DeviceRepository();
     private final LinkRepository links = new LinkRepository();
+    private final StatusEventRepository events = new StatusEventRepository();
 
     // ───────────────────────── access ─────────────────────────
 
@@ -190,6 +194,7 @@ public class TopologyView extends LiveComponent
         if (d == null) return;
         DB.withConnection(() -> {
             links.removeAllOf(d.id());
+            events.removeAllOf(d.id());
             d.delete();
             return null;
         });
@@ -298,6 +303,20 @@ public class TopologyView extends LiveComponent
         long ms = d == null ? -1 : HostStatus.latency(d.getIp());
         m.put("latency", ms > 0 ? ms + " ms" : "");
         m.put("detail", d == null ? "" : HostStatus.detail(d.getIp()));
+
+        // availability history
+        List<StatusEvent> evs = d == null ? List.of() : DB.withConnection(() -> events.forDevice(d.id()));
+        long now = System.currentTimeMillis();
+        Availability.Stats day = Availability.stats(evs, now, Availability.DAY);
+        Availability.Stats week = Availability.stats(evs, now, 7 * Availability.DAY);
+        m.put("hasHistory", !evs.isEmpty());
+        m.put("up24", Availability.percent(day.percent()));
+        m.put("up7", Availability.percent(week.percent()));
+        m.put("outages7", week.outages());
+        m.put("down7", Availability.duration(week.downMs()));
+        m.put("since", evs.isEmpty() ? "" : day.current().toUpperCase() + " for " + Availability.duration(day.sinceMs()));
+        m.put("sinceDown", "down".equals(day.current()));
+        m.put("timeline", evs.isEmpty() ? List.of() : Availability.timeline(evs, now));
         return m;
     }
 

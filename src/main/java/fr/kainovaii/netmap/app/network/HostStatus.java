@@ -80,6 +80,13 @@ public final class HostStatus
         return s == null ? -1 : s.latencyMs();
     }
 
+    /** When the cached result was produced (epoch ms), 0 if never checked. */
+    public static long at(String host)
+    {
+        State s = host == null ? null : CACHE.get(host);
+        return s == null ? 0 : s.at();
+    }
+
     /** What answered (or why nothing did), for the side panel. */
     public static String detail(String host)
     {
