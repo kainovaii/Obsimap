@@ -15,12 +15,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Network discovery: scan a private network, then add the hosts found to the map. */
+/** Progress of the running scan and the hosts it found; the scan itself is started by DiscoveryController. */
 @LiveComponentImpl
 public class ScanPanel extends LiveComponent
 {
-    @State private String cidr = "";
-    @State private String error = "";
     @State private int tick = 0;
 
     private final DeviceRepository devices = new DeviceRepository();
@@ -33,16 +31,6 @@ public class ScanPanel extends LiveComponent
 
     @Action
     public void refresh() { tick++; }
-
-    @Action
-    public void scan()
-    {
-        if (!allowed()) { error = "Not allowed"; return; }
-        String target = cidr == null || cidr.isBlank() ? NetworkScanner.defaultCidr() : cidr.trim();
-        String err = NetworkScanner.start(target);
-        error = err == null ? "" : err;
-        if (err == null) cidr = target;
-    }
 
     @Action
     public void add(String ip)
@@ -65,9 +53,6 @@ public class ScanPanel extends LiveComponent
         if (!allowed()) return;
         for (NetworkScanner.Found f : NetworkScanner.snapshot().found()) add(f.ip());
     }
-
-    public String getCidr() { return cidr == null || cidr.isEmpty() ? NetworkScanner.defaultCidr() : cidr; }
-    public String getError() { return error; }
 
     public boolean isRunning() { return NetworkScanner.snapshot().running(); }
     public int getPercent() { return NetworkScanner.snapshot().percent(); }
