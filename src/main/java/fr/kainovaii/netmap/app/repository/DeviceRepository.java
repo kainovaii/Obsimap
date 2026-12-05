@@ -43,19 +43,41 @@ public class DeviceRepository extends BaseRepository<Device>
 
     public Device create(String name, String kind, String ip, String mac, String note, boolean monitored, boolean pub)
     {
+        return create(name, kind, ip, mac, note, monitored, pub, "", "ping", "", 0, 0);
+    }
+
+    public Device create(String name, String kind, String ip, String mac, String note, boolean monitored, boolean pub,
+                         String group, String checkType, String checkTarget, int position, int groupPosition)
+    {
         Device d = new Device();
-        fill(d, name, kind, ip, mac, note, monitored, pub);
+        fill(d, name, kind, ip, mac, note, monitored, pub, group, checkType, checkTarget, position, groupPosition);
         d.saveIt();
         return d;
     }
 
-    public void update(Device d, String name, String kind, String ip, String mac, String note, boolean monitored, boolean pub)
+    /** Writes only the sort orders, used by the up/down arrows of the device list. */
+    public void setOrder(Device d, int position, int groupPosition)
     {
-        fill(d, name, kind, ip, mac, note, monitored, pub);
+        d.set("position", position);
+        d.set("group_position", groupPosition);
         d.saveIt();
     }
 
-    private static void fill(Device d, String name, String kind, String ip, String mac, String note, boolean monitored, boolean pub)
+    public void update(Device d, String name, String kind, String ip, String mac, String note, boolean monitored, boolean pub)
+    {
+        update(d, name, kind, ip, mac, note, monitored, pub, d.getGroup(), d.getCheckType(), d.getCheckTarget(), d.getPosition(), d.getGroupPosition());
+    }
+
+    public void update(Device d, String name, String kind, String ip, String mac, String note, boolean monitored, boolean pub,
+                       String group, String checkType, String checkTarget, int position, int groupPosition)
+    {
+        fill(d, name, kind, ip, mac, note, monitored, pub, group, checkType, checkTarget, position, groupPosition);
+        d.saveIt();
+    }
+
+    private static void fill(Device d, String name, String kind, String ip, String mac, String note,
+                             boolean monitored, boolean pub, String group, String checkType, String checkTarget,
+                             int position, int groupPosition)
     {
         d.set("name", name);
         d.set("kind", kind);
@@ -64,5 +86,10 @@ public class DeviceRepository extends BaseRepository<Device>
         d.set("note", note == null ? "" : note);
         d.set("monitored", monitored ? 1 : 0);
         d.set("public", pub ? 1 : 0);
+        d.set("group_name", group == null ? "" : group);
+        d.set("check_type", checkType == null || checkType.isBlank() ? "ping" : checkType);
+        d.set("check_target", checkTarget == null ? "" : checkTarget);
+        d.set("position", position);
+        d.set("group_position", groupPosition);
     }
 }

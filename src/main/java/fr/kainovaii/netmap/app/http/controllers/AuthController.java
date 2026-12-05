@@ -50,7 +50,7 @@ public class AuthController extends BaseController
         if (userRepository.findAll().isEmpty()) { res.redirect("/register"); }
         try {
             if (Auth.login(req.queryParams("username"), req.queryParams("password"))) {
-                res.redirect(Auth.getRedirectAfterLogin("/"));
+                res.redirect(Auth.getRedirectAfterLogin("/map"));
                 halt();
             }
             return redirectWithError( "Invalid username or password.", "/login").toString();

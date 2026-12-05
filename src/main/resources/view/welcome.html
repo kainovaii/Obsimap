@@ -1,45 +1,73 @@
-{% extends "view/layout/front.html" %}
-{% block content %}
-<div class="w-full max-w-sm text-center">
-    <h1 class="text-4xl font-bold text-white tracking-tight mb-2">
-        Obsidian_<span class="text-red-500 animate-blink">|</span>
-    </h1>
-    <p class="text-xs text-zinc-600 mb-12">Java Web Framework</p>
-
-    <div class="bg-zinc-950 border border-zinc-900 px-6 py-4 mb-8 flex items-center justify-center gap-3">
-        <span class="text-red-500 animate-pulse-dot">●</span>
-        <span class="text-sm text-zinc-400">Application is running</span>
-    </div>
-
-    <div class="grid grid-cols-2 gap-px bg-zinc-900 mb-8">
-        <a href="https://obsidian-java.com/docs" class="card-link bg-black px-6 py-4 hover:bg-zinc-950 transition-colors flex items-center justify-between">
-            <span class="text-sm text-zinc-400 hover:text-white transition-colors">Docs</span>
-            <span class="text-red-500 card-arrow">→</span>
-        </a>
-        <a href="https://github.com/obsidian-framework/obsidian" class="card-link bg-black px-6 py-4 hover:bg-zinc-950 transition-colors flex items-center justify-between">
-            <span class="text-sm text-zinc-400 hover:text-white transition-colors">GitHub</span>
-            <span class="text-red-500 card-arrow">→</span>
-        </a>
-    </div>
-
-    {% if isLogged %}
-    <div class="bg-zinc-950 border border-zinc-900 px-6 py-4 mb-8">
-        <p class="text-xs text-zinc-600 mb-1 uppercase tracking-widest">Logged in as</p>
-        <p class="text-sm text-white font-bold mb-4">{{ loggedUser.username }}</p>
-        <a href="/logout" class="block w-full border border-zinc-800 hover:border-red-500 text-zinc-500 hover:text-red-500 text-xs py-2 transition-colors tracking-wide">
-            SIGN OUT →
-        </a>
-    </div>
-    {% else %}
-    <a href="/login" class="block w-full bg-red-500 hover:bg-red-600 text-black text-xs font-bold py-3 transition-colors tracking-wide mb-8">
-        SIGN IN →
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body class="bg-black text-zinc-300 min-h-screen flex flex-col">
+<header class="h-11 shrink-0 flex items-center justify-between gap-4 px-4 bg-zinc-950 border-b border-zinc-900">
+    <a href="/" class="text-sm font-bold text-white tracking-tight">
+        {{ title }}_<span class="text-red-500 animate-blink">|</span>
     </a>
+    <div class="flex items-center gap-4 text-xs">
+        <a href="/status" class="text-zinc-400 hover:text-white transition-colors">STATUS</a>
+    </div>
+</header>
+
+<main class="flex-1 w-full max-w-4xl mx-auto px-6 py-16">
+    <h1 class="text-3xl font-bold text-white tracking-tight mb-3">{{ title }}</h1>
+    {% if hasIntro %}
+    <p class="text-sm text-zinc-500 leading-relaxed max-w-2xl mb-10">{{ intro }}</p>
+    {% else %}
+    <p class="text-sm text-zinc-600 mb-10">Network overview and service status.</p>
     {% endif %}
 
-    <div class="flex items-center justify-center gap-2 text-xs text-zinc-800">
-        <span class="text-red-900">⬡</span>
-        Flint starter kit
+    <a href="/status" class="group flex items-center justify-between gap-4 border-y border-zinc-900 py-4 mb-10">
+        <span class="text-sm font-bold">
+            {% if allUp %}<span class="text-emerald-400">● All systems operational</span>{% endif %}
+            {% if anyDown %}<span class="text-red-400">● {{ downCount }} service(s) offline</span>{% endif %}
+            {% if noPublic %}<span class="text-zinc-600">● No public service yet</span>{% endif %}
+        </span>
+        <span class="text-xs text-zinc-600 group-hover:text-white transition-colors shrink-0">Detailed status →</span>
+    </a>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-px bg-zinc-900 mb-10">
+        <div class="bg-zinc-950 px-5 py-4">
+            <div class="text-2xl font-bold text-white font-mono">{{ deviceCount }}</div>
+            <div class="text-[11px] text-zinc-600 uppercase tracking-widest mt-1">Devices</div>
+        </div>
+        <div class="bg-zinc-950 px-5 py-4">
+            <div class="text-2xl font-bold text-white font-mono">{{ publicCount }}</div>
+            <div class="text-[11px] text-zinc-600 uppercase tracking-widest mt-1">Public services</div>
+        </div>
+        <div class="bg-zinc-950 px-5 py-4">
+            <div class="text-2xl font-bold text-white font-mono">{{ uptime }}</div>
+            <div class="text-[11px] text-zinc-600 uppercase tracking-widest mt-1">Uptime 24 h</div>
+        </div>
+        <div class="bg-zinc-950 px-5 py-4">
+            <div class="text-2xl font-bold text-white font-mono">{{ incidents }}</div>
+            <div class="text-[11px] text-zinc-600 uppercase tracking-widest mt-1">Incidents 7 d</div>
+        </div>
     </div>
 
-</div>
-{% endblock %}
+    {% if hasInfo %}
+    <div class="text-zinc-500 uppercase tracking-widest text-xs mb-3">Network information</div>
+    <div class="bg-zinc-950 border border-zinc-900 divide-y divide-zinc-900 text-xs font-mono mb-10">
+        {% for i in info %}
+        <div class="flex items-center justify-between gap-4 px-5 py-3">
+            <span class="text-zinc-600">{{ i.label }}</span>
+            <span class="text-zinc-300 text-right">{{ i.value }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <a href="/status" class="inline-block bg-red-500 hover:bg-red-600 text-black text-xs font-bold px-5 py-2.5 transition-colors">STATUS PAGE</a>
+</main>
+
+<footer class="shrink-0 px-6 py-6 text-center text-[11px] text-zinc-700">Powered by Obsimap</footer>
+</body>
+</html>

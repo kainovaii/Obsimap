@@ -1,0 +1,13 @@
+{% extends "view/layout/app.html" %}
+{% block title %}Events — Obsimap{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-xl font-bold text-white tracking-tight">Events &amp; alerts</h1>
+    <p class="text-xs text-zinc-600 mt-1">Every confirmed up and down change, and where the alerts are sent.</p>
+</div>
+
+<div live:lazy="EventLog">
+    <div class="animate-pulse h-48 bg-zinc-900"></div>
+</div>
+{% endblock %}

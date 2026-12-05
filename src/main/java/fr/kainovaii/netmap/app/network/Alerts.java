@@ -5,6 +5,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.time.LocalTime;
 
 /**
  * Alerts go to one webhook (NETMAP_ALERT_WEBHOOK, set by the admin, never by a visitor): the JSON body carries both
@@ -33,7 +34,7 @@ public final class Alerts
     {
         String url = url();
         if (url.isEmpty()) return;
-        String body = "{\"content\":" + quote(message) + ",\"text\":" + quote(message) + "}";
+        String body = "{" + Json.field("content", message) + "," + Json.field("text", message) + "}";
         try
         {
             HttpRequest req = HttpRequest.newBuilder(URI.create(url))
@@ -42,7 +43,7 @@ public final class Alerts
                     .POST(HttpRequest.BodyPublishers.ofString(body))
                     .build();
             HTTP.sendAsync(req, HttpResponse.BodyHandlers.discarding()).whenComplete((res, err) -> {
-                String when = java.time.LocalTime.now().withNano(0).toString();
+                String when = LocalTime.now().withNano(0).toString();
                 if (err != null) last = "failed at " + when + ": " + err.getClass().getSimpleName();
                 else if (res.statusCode() / 100 == 2) last = "sent at " + when;
                 else last = "failed at " + when + ": HTTP " + res.statusCode();
@@ -52,23 +53,5 @@ public final class Alerts
         {
             last = "failed: " + e.getClass().getSimpleName();
         }
-    }
-
-    private static String quote(String s)
-    {
-        StringBuilder b = new StringBuilder("\"");
-        for (char c : s.toCharArray())
-        {
-            switch (c)
-            {
-                case '"' -> b.append("\\\"");
-                case '\\' -> b.append("\\\\");
-                case '\n' -> b.append("\\n");
-                case '\r' -> b.append("\\r");
-                case '\t' -> b.append("\\t");
-                default -> { if (c < 0x20) b.append(String.format("\\u%04x", (int) c)); else b.append(c); }
-            }
-        }
-        return b.append('"').toString();
     }
 }

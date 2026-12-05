@@ -63,16 +63,21 @@ public final class Monitor
     private static void round()
     {
         List<Device> devices = DB.withConnection(() -> DEVICES.findAll());
-        List<String> hosts = new ArrayList<>();
-        for (Device d : devices) if (d.isMonitored() && !d.getIp().isEmpty()) hosts.add(d.getIp());
-        HostStatus.refresh(hosts);
+        List<String> keys = new ArrayList<>();
+        for (Device d : devices)
+        {
+            String k = Checks.keyOf(d);
+            if (!k.isEmpty()) keys.add(k);
+        }
+        HostStatus.refresh(keys);
 
         int downAfter = Math.max(1, NetmapEnv.getInt("NETMAP_DOWN_AFTER", 3));
         for (Device d : devices)
         {
-            if (!d.isMonitored() || d.getIp().isEmpty()) continue;
-            String status = HostStatus.of(d.getIp());
-            long at = HostStatus.at(d.getIp());
+            String key = Checks.keyOf(d);
+            if (key.isEmpty()) continue;
+            String status = HostStatus.of(key);
+            long at = HostStatus.at(key);
             if ("unknown".equals(status)) continue;
 
             Track t = TRACKS.computeIfAbsent(d.id(), id -> {

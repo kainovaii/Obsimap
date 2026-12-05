@@ -16,6 +16,11 @@ public class CreateDevicesTable extends Migration
             table.string("note");
             table.integer("monitored").notNull().defaultValue(1);
             table.integer("public").notNull().defaultValue(0);
+            table.string("check_type").notNull().defaultValue("ping");
+            table.string("check_target");
+            table.string("group_name");
+            table.integer("position").notNull().defaultValue(0);
+            table.integer("group_position").notNull().defaultValue(0);
             table.timestamps();
         });
     }

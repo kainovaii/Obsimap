@@ -1,27 +1,26 @@
-<div live:id="{{ _id }}" live:poll="2s" live:poll.action="refresh" {% if running == false %}live:poll-pause{% endif %} class="bg-zinc-950 border border-zinc-900 p-5 text-xs">
-    <div class="text-zinc-500 uppercase tracking-widest mb-4">Discovery</div>
+<div live:id="{{ _id }}" live:poll.2s="refresh" class="bg-zinc-950 border border-zinc-900 p-5 text-xs">
 
-    {% if error is not empty %}
+    {% if error %}
     <div class="bg-red-950/30 border border-red-500/30 px-4 py-3 mb-4 text-red-400">{{ error }}</div>
     {% endif %}
-    {% if scanError is not empty %}
+    {% if scanError %}
     <div class="bg-red-950/30 border border-red-500/30 px-4 py-3 mb-4 text-red-400">{{ scanError }}</div>
     {% endif %}
 
     <form live:submit="scan" class="flex flex-col sm:flex-row gap-3 mb-4">
-        <input type="text" name="cidr" value="{{ cidr }}" placeholder="192.168.1.0/24" autocomplete="off" class="input flex-1 px-3 py-2 bg-black text-white border border-zinc-800 focus:border-red-500 outline-none font-mono" />
-        {% if running == true %}
+        <input type="text" live:model="cidr" live:debounce="2000" value="{{ cidr }}" placeholder="192.168.1.0/24" autocomplete="off" class="input flex-1 px-3 py-2 bg-black text-white border border-zinc-800 focus:border-red-500 outline-none font-mono" />
+        {% if running %}
         <span class="bg-zinc-800 text-zinc-500 font-bold px-4 py-2">SCANNING… {{ percent }}%</span>
         {% else %}
         <button type="submit" class="bg-red-500 hover:bg-red-600 text-black font-bold px-4 py-2 transition-colors">SCAN</button>
         {% endif %}
     </form>
 
-    {% if running == true %}
+    {% if running %}
     <div class="h-1 bg-zinc-900 mb-4"><div class="h-1 bg-red-500" style="width: {{ percent }}%"></div></div>
     {% endif %}
 
-    {% if hasResults == true %}
+    {% if hasResults %}
     <div class="flex items-center justify-between mb-2">
         <span class="text-zinc-600">{{ foundCount }} host(s) found</span>
         <button type="button" live:click="addAll" class="border border-zinc-800 hover:border-zinc-600 text-zinc-300 font-bold px-3 py-1.5 transition-colors">ADD ALL</button>
@@ -32,7 +31,7 @@
             <span class="w-36 text-white">{{ f.ip }}</span>
             <span class="flex-1 truncate text-zinc-400">{{ f.host }}</span>
             <span class="hidden sm:block w-40 text-zinc-600">{{ f.mac }}</span>
-            {% if f.known == true %}
+            {% if f.known %}
             <span class="w-16 text-right text-zinc-600">ADDED</span>
             {% else %}
             <button type="button" live:click="add('{{ f.ip }}')" class="w-16 text-right text-red-400 hover:text-red-300 font-bold">+ ADD</button>

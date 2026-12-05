@@ -1,0 +1,131 @@
+{% extends "view/layout/app.html" %}
+{% block title %}{% if editing %}{{ name }}{% else %}New device{% endif %} — Obsimap{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <a href="/devices" class="text-xs text-zinc-600 hover:text-white transition-colors">← Devices</a>
+    <h1 class="text-xl font-bold text-white tracking-tight mt-2">{% if editing %}{{ name }}{% else %}New device{% endif %}</h1>
+    {% if editing %}
+    <p class="text-xs text-zinc-600 mt-1 font-mono">
+        {% if status == "up" %}<span class="text-emerald-400">● UP</span>{% endif %}
+        {% if status == "down" %}<span class="text-red-400">● DOWN</span>{% endif %}
+        {% if status == "unknown" %}<span class="text-zinc-500">● checking…</span>{% endif %}
+        {% if status == "none" %}<span class="text-zinc-600">not monitored</span>{% endif %}
+        {% if detail %}<span class="text-zinc-700 ml-2">{{ detail }}</span>{% endif %}
+        <span class="text-zinc-700 ml-2">· {{ linkCount }} link(s)</span>
+    </p>
+    {% endif %}
+</div>
+
+{% if flash.error is defined %}
+<div class="flex items-center gap-3 bg-zinc-950 border border-red-500/30 px-4 py-3 mb-6 text-xs text-red-400">
+    <span class="text-red-500">✕</span>{{ flash.error }}
+</div>
+{% endif %}
+
+<form method="POST" action="{{ action }}" class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+    {{ csrf_field() | raw }}
+
+    <!-- identity -->
+    <section class="bg-zinc-950 border border-zinc-900 p-6">
+        <h2 class="text-xs text-zinc-500 uppercase tracking-widest mb-5">Identity</h2>
+
+        <label class="block text-xs text-zinc-500 mb-2">Name</label>
+        <input type="text" name="name" value="{{ name }}" placeholder="web01" autocomplete="off" class="input mb-5">
+
+        <label class="block text-xs text-zinc-500 mb-2">Kind</label>
+        <div class="flex flex-wrap gap-1.5 mb-5">
+            {% for k in kinds %}
+            <label class="cursor-pointer">
+                <input type="radio" name="kind" value="{{ k.key }}" class="sr-only peer" {% if k.active %}checked{% endif %}>
+                <span class="block px-2.5 py-1 text-xs font-bold transition-colors border border-zinc-800 text-zinc-500 hover:border-zinc-600 hover:text-white peer-checked:bg-red-500 peer-checked:text-black peer-checked:border-red-500">{{ k.label }}</span>
+            </label>
+            {% endfor %}
+        </div>
+
+        <label class="block text-xs text-zinc-500 mb-2">IP or host name</label>
+        <input type="text" name="ip" value="{{ ip }}" placeholder="192.168.1.10" autocomplete="off" class="input mb-5">
+
+        <label class="block text-xs text-zinc-500 mb-2">MAC address</label>
+        <input type="text" name="mac" value="{{ mac }}" placeholder="aa:bb:cc:dd:ee:ff" autocomplete="off" class="input mb-5">
+
+        <label class="block text-xs text-zinc-500 mb-2">Note</label>
+        <input type="text" name="note" value="{{ note }}" placeholder="What this machine does" autocomplete="off" class="input">
+    </section>
+
+    <div class="space-y-6">
+        <!-- monitoring -->
+        <section class="bg-zinc-950 border border-zinc-900 p-6">
+            <h2 class="text-xs text-zinc-500 uppercase tracking-widest mb-2">Monitoring</h2>
+            <p class="text-xs text-zinc-700 mb-5">How Obsimap decides this device is up.</p>
+
+            <div class="space-y-2">
+                <label class="flex items-start gap-3 cursor-pointer group">
+                    <input type="radio" name="check_mode" value="off" class="mt-0.5 accent-red-500" {% if isOff %}checked{% endif %}>
+                    <span class="text-xs">
+                        <span class="block text-zinc-300 group-hover:text-white font-bold">Off</span>
+                        <span class="block text-zinc-700">Shown on the map, never checked.</span>
+                    </span>
+                </label>
+                <label class="flex items-start gap-3 cursor-pointer group">
+                    <input type="radio" name="check_mode" value="ping" class="mt-0.5 accent-red-500" {% if isPing %}checked{% endif %}>
+                    <span class="text-xs">
+                        <span class="block text-zinc-300 group-hover:text-white font-bold">Ping</span>
+                        <span class="block text-zinc-700">ICMP, with a TCP fallback for hosts that filter it.</span>
+                    </span>
+                </label>
+                <label class="flex items-start gap-3 cursor-pointer group">
+                    <input type="radio" name="check_mode" value="tcp" class="mt-0.5 accent-red-500" {% if isTcp %}checked{% endif %}>
+                    <span class="text-xs">
+                        <span class="block text-zinc-300 group-hover:text-white font-bold">TCP port</span>
+                        <span class="block text-zinc-700">A port must accept the connection.</span>
+                    </span>
+                </label>
+                <label class="flex items-start gap-3 cursor-pointer group">
+                    <input type="radio" name="check_mode" value="http" class="mt-0.5 accent-red-500" {% if isHttp %}checked{% endif %}>
+                    <span class="text-xs">
+                        <span class="block text-zinc-300 group-hover:text-white font-bold">HTTP 200</span>
+                        <span class="block text-zinc-700">A URL must answer with a 2xx code.</span>
+                    </span>
+                </label>
+            </div>
+
+            <label class="block text-xs text-zinc-500 mt-5 mb-2">Port or URL <span class="text-zinc-700">(TCP and HTTP only)</span></label>
+            <input type="text" name="check_target" value="{{ checkTarget }}" placeholder="443  —  or  https://host/health" autocomplete="off" class="input">
+        </section>
+
+        <!-- public status -->
+        <section class="bg-zinc-950 border border-zinc-900 p-6">
+            <h2 class="text-xs text-zinc-500 uppercase tracking-widest mb-2">Public status page</h2>
+            <p class="text-xs text-zinc-700 mb-5">What visitors of <span class="font-mono">/status</span> see.</p>
+
+            <label class="flex items-center gap-3 cursor-pointer mb-5">
+                <input type="checkbox" name="public" value="1" class="accent-red-500 w-4 h-4" {% if isPublic %}checked{% endif %}>
+                <span class="text-xs text-zinc-300">Show this device publicly</span>
+            </label>
+
+            <label class="block text-xs text-zinc-500 mb-2">Group</label>
+            <input type="text" name="group" value="{{ group }}" placeholder="Core, Web, Lab…" autocomplete="off" class="input">
+            <p class="text-[11px] text-zinc-700 mt-2">Empty means &ldquo;Services&rdquo;. Changing the group puts this device last in it. The order is set with the arrows in the device list.</p>
+        </section>
+    </div>
+
+    <div class="lg:col-span-2 flex flex-wrap items-center gap-3">
+        <button type="submit" class="bg-red-500 hover:bg-red-600 text-black text-xs font-bold px-5 py-2.5 transition-colors">SAVE</button>
+        <a href="/devices" class="border border-zinc-800 hover:border-zinc-600 text-zinc-300 text-xs font-bold px-5 py-2.5 transition-colors">CANCEL</a>
+        {% if editing %}
+        <a href="/map" class="text-xs text-zinc-600 hover:text-white transition-colors ml-auto">See on the map →</a>
+        {% endif %}
+    </div>
+</form>
+
+{% if editing %}
+<form method="POST" action="/devices/{{ id }}/delete" class="mt-10 pt-6 border-t border-zinc-900">
+    {{ csrf_field() | raw }}
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-xs text-zinc-700">Deleting removes its links and its whole availability history.</p>
+        <button type="submit" class="border border-red-500/40 hover:bg-red-500 hover:text-black text-red-400 text-xs font-bold px-4 py-2 transition-colors">DELETE DEVICE</button>
+    </div>
+</form>
+{% endif %}
+{% endblock %}

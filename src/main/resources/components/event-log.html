@@ -1,15 +1,14 @@
-<div live:id="{{ _id }}" live:poll="5s" live:poll.action="refresh" class="bg-zinc-950 border border-zinc-900 p-5 text-xs">
+<div live:id="{{ _id }}" live:poll.5s="refresh" class="bg-zinc-950 border border-zinc-900 p-5 text-xs">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-        <div class="text-zinc-500 uppercase tracking-widest">Events &amp; alerts</div>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
             {% if alertsOn %}
             <span class="text-emerald-400">● webhook on</span>
             {% if alertState %}<span class="text-zinc-600">{{ alertState }}</span>{% endif %}
             {% else %}
-            <span class="text-zinc-600">● no webhook (NETMAP_ALERT_WEBHOOK)</span>
+            <span class="text-zinc-700">○ no webhook <span class="font-mono">NETMAP_ALERT_WEBHOOK</span></span>
             {% endif %}
-            <button type="button" live:click="testAlert" class="border border-zinc-800 hover:border-zinc-600 text-zinc-300 font-bold px-3 py-1.5 transition-colors">TEST ALERT</button>
         </div>
+        <button type="button" live:click="testAlert" class="border border-zinc-800 hover:border-zinc-600 text-zinc-300 font-bold px-3 py-1.5 transition-colors shrink-0">TEST ALERT</button>
     </div>
 
     {% if notice %}

@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="refresh" content="30">
     <title>Status — Obsimap</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="/assets/style.css">
@@ -10,15 +11,101 @@
 </head>
 <body class="bg-black text-zinc-300 min-h-screen flex flex-col">
 <header class="h-11 shrink-0 flex items-center justify-between gap-4 px-4 bg-zinc-950 border-b border-zinc-900">
-    <a href="/status" class="text-sm font-bold text-white tracking-tight">
-        Obsimap Status_<span class="text-red-500 animate-blink">|</span>
+    <a href="/" class="text-sm font-bold text-white tracking-tight">
+        Status_<span class="text-red-500 animate-blink">|</span>
     </a>
-    <a href="/" class="text-xs text-zinc-600 hover:text-white transition-colors">ADMIN →</a>
+    <a href="/" class="text-xs text-zinc-600 hover:text-white transition-colors">← HOME</a>
 </header>
 <main class="flex-1 w-full max-w-4xl mx-auto px-6 py-10">
-    <div live:lazy="StatusBoard">
-        <div class="animate-pulse h-96 bg-zinc-900"></div>
+    {% if overall == "operational" %}
+    <div class="bg-emerald-950/30 border border-emerald-900 px-6 py-5 mb-6 flex items-center justify-between gap-4">
+        <div>
+            <div class="text-emerald-400 text-sm font-bold tracking-tight">● All systems operational</div>
+            <div class="text-zinc-600 text-xs mt-1">Updated {{ updatedAt }} · auto-refresh 30 s</div>
+        </div>
     </div>
+    {% endif %}
+    {% if overall == "down" %}
+    <div class="bg-red-950/30 border border-red-500/30 px-6 py-5 mb-6 flex items-center justify-between gap-4">
+        <div>
+            <div class="text-red-400 text-sm font-bold tracking-tight">● {{ downCount }} service(s) offline</div>
+            <div class="text-zinc-600 text-xs mt-1">Updated {{ updatedAt }} · auto-refresh 30 s</div>
+        </div>
+    </div>
+    {% endif %}
+    {% if overall == "unknown" %}
+    <div class="bg-zinc-900 border border-zinc-800 px-6 py-5 mb-6">
+        <div class="text-zinc-400 text-sm font-bold">● Status not available yet</div>
+        <div class="text-zinc-600 text-xs mt-1">Waiting for the first checks.</div>
+    </div>
+    {% endif %}
+
+    {% if hasServices %}
+    {% for g in groups %}
+    <div class="text-zinc-500 uppercase tracking-widest text-xs mb-3 mt-6">{{ g.name }}</div>
+    <div class="space-y-3 mb-6">
+        {% for s in g.services %}
+        <div class="bg-zinc-950 border border-zinc-900 p-5">
+            <div class="flex items-start justify-between gap-4 mb-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="bg-zinc-900 text-zinc-500 text-[11px] font-bold px-2 py-1 font-mono shrink-0">{{ s.badge }}</span>
+                    <div class="min-w-0">
+                        <div class="text-sm font-bold text-white truncate">{{ s.name }}</div>
+                        {% if s.note %}<div class="text-xs text-zinc-600 truncate">{{ s.note }}</div>{% endif %}
+                    </div>
+                </div>
+                <div class="shrink-0 text-xs font-mono">
+                    {% if s.status == "up" %}<span class="text-emerald-400">● operational</span>{% endif %}
+                    {% if s.status == "down" %}<span class="text-red-400">● offline</span>{% endif %}
+                    {% if s.status == "unknown" %}<span class="text-zinc-500">● checking…</span>{% endif %}
+                    {% if s.status == "none" %}<span class="text-zinc-600">not monitored</span>{% endif %}
+                </div>
+            </div>
+
+            {% if s.hasHistory %}
+            <div class="flex gap-px h-4 mb-2">
+                {% for seg in s.timeline %}
+                <div class="flex-1 {{ seg.cls }}" title="{{ seg.label }}"></div>
+                {% endfor %}
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-zinc-600 font-mono">
+                <span>24 h ago</span>
+                <span>24h: <span class="text-zinc-400">{{ s.up24 }}</span> · 7d: <span class="text-zinc-400">{{ s.up7 }}</span></span>
+                <span>now</span>
+            </div>
+            {% else %}
+            <div class="text-xs text-zinc-600">No history yet.</div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endfor %}
+
+    {% if hasIncidents %}
+    <div class="text-zinc-500 uppercase tracking-widest text-xs mb-3">Recent events</div>
+    <div class="bg-zinc-950 border border-zinc-900 divide-y divide-zinc-900 text-xs font-mono mb-6">
+        {% for e in incidents %}
+        <div class="flex items-center gap-4 px-4 py-2.5">
+            <span class="w-28 text-zinc-600">{{ e.when }}</span>
+            {% if e.up %}
+            <span class="w-20 text-emerald-400 font-bold">RESOLVED</span>
+            {% else %}
+            <span class="w-20 text-red-400 font-bold">INCIDENT</span>
+            {% endif %}
+            <span class="flex-1 truncate text-white">{{ e.device }}</span>
+            {% if e.recovery %}<span class="text-zinc-500">down for {{ e.duration }}</span>{% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="bg-zinc-950 border border-zinc-900 px-6 py-12 text-center">
+        <div class="text-zinc-400 text-sm mb-2">No service published yet.</div>
+        <div class="text-zinc-600 text-xs">Mark a device as public from the admin page.</div>
+    </div>
+    {% endif %}
+
+    <p class="text-center text-[11px] text-zinc-700">Powered by Obsimap · Updated {{ updatedAt }}</p>
 </main>
 </body>
 </html>

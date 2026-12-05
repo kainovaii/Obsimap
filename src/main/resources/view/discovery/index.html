@@ -1,0 +1,13 @@
+{% extends "view/layout/app.html" %}
+{% block title %}Discovery — Obsimap{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-xl font-bold text-white tracking-tight">Discovery</h1>
+    <p class="text-xs text-zinc-600 mt-1">Scan a private network from this machine and add what it finds.</p>
+</div>
+
+<div live:lazy="ScanPanel">
+    <div class="animate-pulse h-48 bg-zinc-900"></div>
+</div>
+{% endblock %}
